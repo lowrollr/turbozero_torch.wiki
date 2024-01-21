@@ -616,11 +616,12 @@ Now that the subtree data is in the correct location, any indices we haven't yet
 We know that the new next empty tensor *should* be the maximum new index + 1:
 ```python
 self.next_empty = torch.amax(translation, dim=1) + 1
-self.next_empty.clamp_(min=2)
+
 ```
 I'm sure there is a way to use this tensor directly as an index to slice our desired data, but I'm not sure how. Instead, we can gather all the indices not in our subtree occurring after this value:
 ```python
 erase = self.slots_aranged * (self.slots_aranged >= self.next_empty.view(-1, 1))
+self.next_empty.clamp_(min=2)
 ```
 Then, just set these to 0!
 ```python
@@ -633,6 +634,7 @@ self.parents[self.env_indices_expnd, erase] = 0
 ### Adjusting MCTS State
 State should now be in good shape, we've remapped all the subtree nodes and updated `self.next_empty`. All that's left to do is to update `self.max_depths`, which we can just decrease by 1 have height $h_{s} <= h_{root} - 1$. This is an approximation, since the highest subtree could have been in a branch that was pruned, but an upper bound is good enough for our purposes.
 ```python
+
 self.max_depths -= 1
 self.max_depths.clamp_(min=1)
 ```
